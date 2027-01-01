@@ -69,9 +69,10 @@ def main():
         }
         if not args.fixture:
             manifest["dataset_revision"] = data_manifest["data_config"]["revision"]
-        git = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True)
-        if git.returncode == 0:
-            manifest["export_commit"] = git.stdout.strip()
+        if shutil.which("git"):
+            git = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True)
+            if git.returncode == 0:
+                manifest["export_commit"] = git.stdout.strip()
         (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         InferenceBundle.load(bundle, torch.device("cpu"))
         bundle.rename(output)
