@@ -82,7 +82,6 @@ The model is useful for experimenting with text generation. It sometimes drops t
 ## Code and checks
 
 - [Model and training](src/) contains the decoder, attention, training loop, and inference code.
-- [App](app/) contains the FastAPI service and browser interface.
 - [Scripts](scripts/) contains data preparation, bundle export, and the API check.
 
 [GitHub Actions](https://github.com/AnimeshJain27/StoryLab/actions) builds the CPU image on pushes and pull requests. It uses a small random-weight model to verify generation, cache agreement, input validation, and missing-model handling.
