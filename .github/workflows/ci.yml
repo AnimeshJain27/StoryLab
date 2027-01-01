@@ -1,10 +1,10 @@
-name: StoryLab CPU demo
+name: CPU container checks
 on: [push, pull_request]
 permissions:
   contents: read
 
 jobs:
-  demo:
+  container:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

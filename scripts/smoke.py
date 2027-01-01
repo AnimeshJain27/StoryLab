@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -39,7 +40,8 @@ def main():
     torch.testing.assert_close(product.cpu(), matrix @ weights)
     torch.testing.assert_close(inputs.grad.cpu(), torch.tensor([[2.0, 3.0]] * 2))
     report["matmul_backward"] = "passed"
-    output = Path("results") / f"day01-{args.device}.json"
+    output = Path(os.environ.get("LAB", ".storylab")) / "runs" / "hardware" / f"{args.device}.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n")
     print(f"Matrix multiplication and backward pass passed on {args.device}.")
 
