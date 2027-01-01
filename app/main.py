@@ -1,13 +1,10 @@
 """Serve the local StoryLab interface and generation API."""
 
-import base64
 from collections import deque
 from contextlib import asynccontextmanager
-from hmac import compare_digest
 import logging
 import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from threading import Lock
 from time import monotonic
 
@@ -18,10 +15,10 @@ from pydantic import BaseModel, Field
 import torch
 
 from src.inference import InferenceBundle
-from .bundle import fetch_bundle
 
 
 STATIC = Path(__file__).with_name("static")
+BUNDLED_MODEL = Path(__file__).resolve().parents[1] / "model_bundle"
 logger = logging.getLogger(__name__)
 HOSTED_REQUESTS_PER_MINUTE = 20
 HOSTED_BODY_BYTES = 16_384
@@ -49,19 +46,13 @@ async def lifespan(app):
     app.state.bundle = None
     app.state.device = device.type
     app.state.generate_lock = Lock()
-    app.state.hosted = bool(os.environ.get("STORYLAB_BUNDLE_ASSET_ID"))
-    password = os.environ.get("STORYLAB_DEMO_PASSWORD", "")
-    if app.state.hosted and not password:
-        raise ValueError("Set STORYLAB_DEMO_PASSWORD before starting the hosted demo.")
-    app.state.authorization = base64.b64encode(f"storylab:{password}".encode()) if password else None
+    app.state.hosted = bool(os.environ.get("VERCEL"))
     app.state.requests = deque()
     try:
-        if app.state.hosted:
-            with TemporaryDirectory(prefix="storylab-model-") as directory:
-                fetch_bundle(Path(directory))
-                app.state.bundle = InferenceBundle.load(Path(directory), device)
-        else:
-            app.state.bundle = InferenceBundle.load(Path(os.environ.get("STORYLAB_BUNDLE", "/model")), device)
+        default_bundle = BUNDLED_MODEL if app.state.hosted else Path("/model")
+        app.state.bundle = InferenceBundle.load(
+            Path(os.environ.get("STORYLAB_BUNDLE", default_bundle)), device
+        )
     except (OSError, ValueError, KeyError, RuntimeError, TypeError) as error:
         logger.warning("StoryLab bundle unavailable: %s", error)
     yield
@@ -72,18 +63,8 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 @app.middleware("http")
-async def hosted_access(request, call_next):
-    expected = request.app.state.authorization
-    if request.url.path == "/health" or expected is None:
-        return await call_next(request)
-
-    scheme, _, credentials = request.headers.get("authorization", "").partition(" ")
-    if scheme.lower() != "basic" or not compare_digest(credentials.encode(), expected):
-        return JSONResponse(
-            {"detail": "Enter the demo password."}, status_code=401,
-            headers={"WWW-Authenticate": 'Basic realm="StoryLab"'},
-        )
-    if request.method == "POST" and request.url.path == "/generate":
+async def limit_hosted_generation(request, call_next):
+    if request.app.state.hosted and request.method == "POST" and request.url.path == "/generate":
         length = request.headers.get("content-length", "")
         if not length.isdecimal() or len(length) > 5 or int(length) > HOSTED_BODY_BYTES:
             return JSONResponse({"detail": "Generation request is too large."}, status_code=413)
