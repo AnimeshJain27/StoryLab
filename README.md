@@ -1,6 +1,6 @@
 # StoryLab
 
-**[Try the live demo](https://storylab-demo-omega.vercel.app)** · [Architecture](#architecture) · [Training](#training) · [Results](#results-and-limitations) · [Run locally](#run-locally)
+**[Try the live demo](https://storylab-demo-omega.vercel.app)** · [Architecture](#architecture) · [Training](#training) · [Results](#results-and-limitations)
 
 StoryLab is a **5.48-million-parameter Transformer** trained from scratch on TinyStories. Write a story opening and watch a decoder built in PyTorch turn it into a continuation, one token at a time. The FastAPI demo shows the first prediction, time to first token, and decoding speed.
 
@@ -10,49 +10,15 @@ Try *Mira found a key inside a loaf of bread.* Set temperature to zero to get a 
 
 The [decoder](src/model.py) processes up to **256 tokens** at once. Each position starts as a vector of 256 numbers. Six independently trained blocks refine those vectors while preserving their shape.
 
-```mermaid
-flowchart TD
-    A["Story opening"] --> B["Byte-level BPE • 4,096 tokens in vocabulary"]
-    B --> C["Token embedding • 256 features per position"]
-    C --> D["6 decoder blocks"]
-    D --> E["Final RMSNorm"]
-    E --> F["Output projection • 4,096 logits per position"]
-    C -. "shared weight matrix" .-> F
-    F --> G["Training • score every position"]
-    F --> H["Generation • use the last position"]
-    G --> I["Cross-entropy against the next token"]
-    H --> J["Greedy choice or top-p sampling"]
-    J --> K["Append token and repeat until EOS or limit"]
-```
+![Tokenization, 256-dimensional embeddings, six decoder blocks and 4,096 output scores](.github/model.png)
 
 The embedding table doubles as the output projection. Reading a token looks up a row. Predicting a token compares the final vector with every row to produce scores called **logits**. Sharing this matrix saves 1,048,576 parameters.
 
 ### Inside one decoder block
 
-Each [block](src/decoder.py) has two residual connections. The first adds information from the preceding context. The second transforms each position independently. The arrows that bypass each branch carry its input directly to the addition.
+Each [block](src/decoder.py) has two residual connections. The first adds information from the preceding context. The second transforms each position independently. Each branch normalizes its input with RMSNorm and adds its result back to the original input.
 
-```mermaid
-flowchart TD
-    X["Block input • width 256"] --> N["RMSNorm"]
-    N --> Q["4 query heads • RoPE"]
-    N --> K["2 key heads • RoPE"]
-    N --> V["2 value heads"]
-    Q --> A["Causal grouped-query attention"]
-    K --> A
-    V --> A
-    A --> O["Merge heads and project to 256"]
-    O --> R1((Add))
-    X --> R1
-    R1 --> M["RMSNorm"]
-    M --> G["Gate • 256 to 704 • SiLU"]
-    M --> U["Up projection • 256 to 704"]
-    G --> P["Elementwise product"]
-    U --> P
-    P --> W["Down projection • 704 to 256"]
-    W --> R2((Add))
-    R1 --> R2
-    R2 --> Y["Block output • width 256"]
-```
+![Query heads share keys and values in pairs. The feed-forward layer expands from 256 to 704 features and returns to 256.](.github/block.png)
 
 | Component | What it does |
 |---|---|
@@ -65,6 +31,8 @@ flowchart TD
 **Parameter count** = 1,048,576 shared embedding weights + 6 × 737,792 per block + 256 final normalization gains = **5,475,584**.
 
 ## Generation
+
+The demo generates up to 64 new tokens within a shared 256-token budget for the opening and continuation.
 
 - **Temperature and top-p** control how the app picks tokens. Temperature 0 always chooses the highest-scoring token. Higher temperatures give lower-ranked tokens more chance, and top-p samples from the smallest group of tokens whose probabilities reach the chosen threshold.
 - **The probability chart** uses the first-step logits before top-p filtering. In greedy mode, it shows the model probabilities at temperature 1 and marks the selected token. Moving the slider redraws the chart for the last opening.
@@ -110,52 +78,6 @@ Both models scored the same 4,888,547 test targets. StoryLab’s selected checkp
 These local MPS measurements are separate from the hosted CPU demo. Throughput is the median of 10 trials per mode, using the same forced continuation and timing the 31 predictions after the first token. Median first-token latency was about 1.5–2.5 ms in both modes.
 
 The model is useful for experimenting with text generation. It sometimes drops the opening’s premise, changes a character’s name, or repeats sentences. In a blind review of 20 greedy completions, the selected checkpoint developed the premise on 6 openings.
-
-## Run locally
-
-The local server listens at [http://localhost:8000](http://localhost:8000). Use the CPU Docker image or run natively with Apple MPS. Both use the same inference bundle, which contains the weights, tokenizer, model configuration, and a checksum manifest.
-
-### Docker on CPU
-
-Point the volume mount at an exported bundle.
-
-```sh
-docker build -t storylab .
-docker run --rm -p 127.0.0.1:8000:8000 \
-  -v "/absolute/path/to/bundle:/model:ro" storylab
-```
-
-### Native Python
-
-After setting up the training environment, export the selected checkpoint once and start the server. See [Reproduce training](#reproduce-training) for the commands that produce the checkpoint.
-
-```sh
-source scripts/ssd-env.sh
-python -m pip install -r requirements-app.lock
-python -m scripts.export_bundle --run main-fresh --output "$LAB/release/main-fresh-v1"
-STORYLAB_BUNDLE="$LAB/release/main-fresh-v1" \
-  python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
-```
-
-Set `STORYLAB_DEVICE=cpu` to force CPU execution. The service exposes readiness at `GET /health` and accepts generation requests at `POST /generate`. A request can ask for up to 64 new tokens, with a shared budget of 256 tokens for the opening and completion.
-
-### Reproduce training
-
-To use the included macOS arm64 dependency lock, start from a checkout on your mounted training drive and use Python 3.12. If the drive name differs from the default, set `STORYLAB_DRIVE` to its mount path before sourcing the setup script.
-
-```sh
-source scripts/ssd-env.sh
-python3.12 -m venv --copies "$LAB/venv"
-source scripts/ssd-env.sh
-python -m pip install -r requirements-macos-arm64.lock
-
-USE_TORCH=0 python scripts/prepare_data.py holdouts
-USE_TORCH=0 python scripts/prepare_data.py tokens
-python -m src.train --run main --steps 5000
-python -m src.train --extend-from main --run main-epoch2 --steps 5000
-USE_TORCH=0 python scripts/prepare_data.py fresh
-python -m src.train --extend-from main-epoch2 --run main-fresh --fresh-data --steps 5000
-```
 
 ## Code and checks
 
