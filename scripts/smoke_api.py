@@ -32,7 +32,8 @@ def main():
             status, body = request(url, "/health")
             if status == target:
                 break
-        except URLError:
+        except (URLError, ConnectionError, TimeoutError):
+            # Docker can accept the TCP connection before Uvicorn is ready.
             pass
         sleep(0.25)
     else:
