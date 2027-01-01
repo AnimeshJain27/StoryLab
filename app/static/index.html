@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#152724">
+  <title>StoryLab · Story generator</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap brand">
+      <div><p class="wordmark">StoryLab</p><h1>Story generator</h1></div>
+      <p id="health" role="status">Checking model…</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="workbench">
+      <section aria-labelledby="opening-title" class="panel compose">
+        <h2 id="opening-title">Opening</h2>
+        <form id="generate">
+          <label for="prompt" class="visually-hidden">Story opening</label>
+          <textarea id="prompt" rows="4" required>Mira found a key inside a loaf of bread.</textarea>
+          <div class="controls">
+            <div><label for="tokens">New tokens <output id="tokens-value">48</output></label>
+              <input type="range" id="tokens" min="1" max="64" value="48"></div>
+            <div><label for="temperature">Temperature <output id="temperature-value">0 · Greedy</output></label>
+              <input type="range" id="temperature" min="0" max="2" value="0" step="0.05"></div>
+            <div><label for="top-p">Top-p <output id="top-p-value">0.90</output></label>
+              <input type="range" id="top-p" min="0.01" max="1" value="0.9" step="0.01"></div>
+          </div>
+          <div class="actions">
+            <button type="submit" id="submit" disabled>Generate story</button>
+            <label class="switch"><input type="checkbox" id="cache" checked> Use KV cache</label>
+          </div>
+          <p id="error" class="error" role="alert" hidden></p>
+        </form>
+      </section>
+      <section class="panel inspector" aria-labelledby="inspector-title">
+        <h2 id="inspector-title">Next-token probabilities</h2>
+        <p class="subtle">First prediction, before top-p filtering.</p>
+        <p id="inspector-empty" class="empty">Generate a story to inspect its first prediction.</p>
+        <p id="inspector-mode" class="subtle" hidden></p>
+        <div id="probabilities"></div>
+      </section>
+      <section class="panel completion" aria-labelledby="completion-title">
+        <div class="heading"><h2 id="completion-title">Completion</h2><p id="selected" class="subtle"></p></div>
+        <p id="completion" class="story" aria-live="polite">Your continuation will appear here.</p>
+        <dl id="metrics" hidden>
+          <div><dt>Generated tokens</dt><dd id="token-count"></dd></div>
+          <div><dt>First-token latency</dt><dd id="latency"></dd></div>
+          <div><dt>Decode speed</dt><dd id="speed"></dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

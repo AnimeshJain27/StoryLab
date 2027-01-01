@@ -1,0 +1,22 @@
+{
+  "split": "test",
+  "dataset": "roneneldan/TinyStories",
+  "dataset_revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+  "tokenizer_sha256": "22b16d6026a872c7400459d7c5d9c8737706953358c37f2b1335dc7bed4ab81b",
+  "checkpoint_run": "main-fresh",
+  "checkpoint_sha256": "59a69e6c8c154f4166df6d75c51989e6aa1031bd9f0482712af06baccd36a736",
+  "device": "mps",
+  "context_length": 256,
+  "bigram": {
+    "alpha": 0.1,
+    "targets": 4888547,
+    "loss_nats": 3.6771698273386053,
+    "perplexity": 39.534346563634365,
+    "target_protocol": "Every adjacent pair once, including across story boundaries"
+  },
+  "decoder": {
+    "targets": 4888547,
+    "loss_nats": 2.1343562797205755,
+    "perplexity": 8.451604286342835
+  }
+}

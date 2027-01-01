@@ -1,0 +1,6 @@
+torch
+datasets
+tokenizers==0.22.2
+numpy
+pytest
+tensorboard

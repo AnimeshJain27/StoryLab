@@ -1,0 +1,13 @@
+{
+  "dataset": "roneneldan/TinyStories",
+  "revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+  "license": "cdla-sharing-1.0",
+  "seed": 42,
+  "shuffle_buffer": 10000,
+  "validation_documents": 2000,
+  "tokenizer_sample_documents": 20000,
+  "vocab_size": 4096,
+  "end_of_story": "<|endofstory|>",
+  "context_length": 256,
+  "train_token_budget": 20480000
+}

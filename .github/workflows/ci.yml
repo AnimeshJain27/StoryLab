@@ -1,0 +1,32 @@
+name: StoryLab CPU demo
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and create a random-weight bundle
+        run: |
+          docker build -t storylab-ci .
+          mkdir fixture
+          chmod 777 fixture
+          docker run --rm -v "$PWD/fixture:/fixture" storylab-ci \
+            python -m scripts.export_bundle --fixture --output /fixture/model
+      - name: Check generation and input validation
+        run: |
+          docker run -d --name storylab-ci -p 127.0.0.1:8000:8000 \
+            -v "$PWD/fixture/model:/model:ro" storylab-ci
+          python3 scripts/smoke_api.py --device cpu
+      - name: Check missing bundle
+        run: |
+          docker run -d --name storylab-missing -p 127.0.0.1:8001:8000 storylab-ci
+          python3 scripts/smoke_api.py --url http://127.0.0.1:8001 --device cpu --missing
+      - name: Print container logs on failure
+        if: failure()
+        run: |
+          docker logs storylab-ci || true
+          docker logs storylab-missing || true
