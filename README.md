@@ -85,3 +85,9 @@ The model is useful for experimenting with text generation. It sometimes drops t
 - [Scripts](scripts/) contains data preparation, bundle export, and the API check.
 
 [GitHub Actions](https://github.com/AnimeshJain27/StoryLab/actions) builds the CPU image on pushes and pull requests. It uses a small random-weight model to verify generation, cache agreement, input validation, and missing-model handling.
+
+## Licensing
+
+The StoryLab source code is available under the [MIT License](LICENSE). The [model weights, tokenizer and configuration](https://huggingface.co/Animesh2703/StoryLab-5.48M/tree/d77cb37d08c480534d2457bcf384c25de69da240) are licensed under [Apache 2.0](https://huggingface.co/Animesh2703/StoryLab-5.48M/blob/d77cb37d08c480534d2457bcf384c25de69da240/LICENSE). The model repository requires access.
+
+[TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories/blob/f54c09fd23315a6f9c86f9dc80f725de7d8f9c64/README.md) by Ronen Eldan and Yuanzhi Li is licensed separately under [CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/).
