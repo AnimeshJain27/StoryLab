@@ -259,7 +259,7 @@ def main():
     if not os.environ.get("LAB"):
         parser.error("Source scripts/ssd-env.sh first.")
     data = Path(os.environ["LAB"]) / "data"
-    config = read_json(Path("configs/data.json"))
+    config = read_json(Path(__file__).with_name("data_config.json"))
     destination = data / args.stage
     if destination.exists():
         parser.error(f"Verified output already exists at {destination}.")

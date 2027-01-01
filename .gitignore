@@ -16,3 +16,12 @@ __pycache__/
 .env.*
 ._*
 /StoryLab-10-Day*.pdf
+
+# Local experiments and generated records.
+/benchmarks/
+/configs/
+/results/
+/scripts/smoke.py
+/src/finetune_premise.py
+/src/overfit_batch.py
+/src/thermal.py

@@ -18,3 +18,11 @@ __pycache__/
 /StoryLab-10-Day*.pdf
 
 .git/
+
+/benchmarks/
+/configs/
+/results/
+/scripts/smoke.py
+/src/finetune_premise.py
+/src/overfit_batch.py
+/src/thermal.py
